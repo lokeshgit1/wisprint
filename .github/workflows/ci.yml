@@ -56,6 +56,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Start local Supabase stack
+        id: start_supabase
         run: pnpm exec supabase start -x studio,mailpit,imgproxy,vector,logflare,edge-runtime,supavisor --yes
       - name: Run pgTAP RLS & privilege tests
         run: pnpm exec supabase test db
@@ -65,7 +66,7 @@ jobs:
           pnpm exec prettier --write /tmp/database.types.ts
           diff -u src/types/database.types.ts /tmp/database.types.ts
       - name: Stop local Supabase stack
-        if: always()
+        if: always() && steps.start_supabase.outcome != 'skipped' && steps.start_supabase.outcome != 'cancelled'
         run: pnpm exec supabase stop --no-backup
 
   build:
