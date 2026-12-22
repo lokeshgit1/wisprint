@@ -6,9 +6,10 @@ function getSupabaseHosts(): { httpsOrigin: string; wssOrigin: string } {
   if (raw) {
     try {
       const parsed = new URL(raw);
+      const wsProtocol = parsed.protocol === "http:" ? "ws" : "wss";
       return {
         httpsOrigin: parsed.origin,
-        wssOrigin: `wss://${parsed.host}`,
+        wssOrigin: `${wsProtocol}://${parsed.host}`,
       };
     } catch {
       // Fall through to wildcard Supabase origins if build env passes a placeholder URL.
@@ -60,16 +61,18 @@ function buildCspValue(): string {
     "https://*.ingest.sentry.io",
     "https://*.ingest.us.sentry.io",
     "https://*.ingest.de.sentry.io",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ].filter(Boolean);
+  const clerkOrigins = [clerkOrigin, "https://*.clerk.accounts.dev", "https://*.clerk.com"].filter(
+    Boolean,
+  );
+  const clerkProtectOrigin = "https://*.protect.clerk.com";
 
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${clerkOrigin} https://*.clerk.accounts.dev https://*.clerk.com https://challenges.cloudflare.com`,
-    `connect-src 'self' ${httpsOrigin} ${wssOrigin} https://*.supabase.co wss://*.supabase.co ${clerkOrigin} https://*.clerk.accounts.dev https://*.clerk.com ${sentryConnectSources}`,
+    `script-src 'self' 'unsafe-inline' ${clerkOrigins.join(" ")} ${clerkProtectOrigin} https://challenges.cloudflare.com`,
+    `connect-src 'self' ${httpsOrigin} ${wssOrigin} https://*.supabase.co wss://*.supabase.co ${clerkOrigins.join(" ")} ${clerkProtectOrigin}:* https://clerk-telemetry.com https://*.clerk-telemetry.com ${sentryConnectSources.join(" ")}`,
     `img-src 'self' data: blob: ${httpsOrigin} https://*.supabase.co https://img.clerk.com`,
-    `frame-src 'self' blob: ${httpsOrigin} https://*.supabase.co https://challenges.cloudflare.com`,
+    `frame-src 'self' blob: ${httpsOrigin} https://*.supabase.co ${clerkOrigins.join(" ")} ${clerkProtectOrigin} https://challenges.cloudflare.com`,
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     "object-src 'none'",

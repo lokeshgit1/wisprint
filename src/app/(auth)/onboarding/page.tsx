@@ -1,4 +1,6 @@
+import { SignOutButton } from "@clerk/nextjs";
 import { redirect } from "next/navigation";
+import { CLERK_PROVIDER_ROUTES } from "@/lib/auth/clerkRoutes";
 import { messages } from "@/lib/copy/messages.en";
 import { AppError } from "@/lib/domain/errors";
 import { OnboardingForm } from "@/components/dashboard/OnboardingForm";
@@ -34,6 +36,17 @@ export default async function OnboardingPage() {
       </div>
       <p className="mt-3 text-sm leading-relaxed text-[#4b5262]">{messages.onboarding.sub}</p>
       <OnboardingForm />
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(17,19,24,0.08)] pt-4 text-xs text-[#666d7d]">
+        <span>Signed in with the wrong account?</span>
+        <SignOutButton redirectUrl={CLERK_PROVIDER_ROUTES.signInUrl}>
+          <button
+            type="button"
+            className="cursor-pointer font-semibold text-[#2563EB] transition-colors hover:text-[#1d4ed8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+          >
+            Switch account
+          </button>
+        </SignOutButton>
+      </div>
     </main>
   );
 }

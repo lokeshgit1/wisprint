@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import * as Sentry from "@sentry/nextjs";
 import { updateTag } from "next/cache";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { AppError } from "@/lib/domain/errors";
@@ -11,6 +12,7 @@ import type {
   UpdateStoreProfileInput,
 } from "@/lib/validation/store";
 import { assertPermission, type AuthContext } from "@/server/auth/authContext";
+import { log } from "@/server/infra/logger";
 import {
   getPublicLogoUrl,
   removeStoreLogoObject,
@@ -53,15 +55,25 @@ export async function createStoreForCurrentUser(
     [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() || primaryEmail || "Owner";
 
   const slugBase = slugifyStoreName(input.name);
-  return storesRepo.createWithOwner({
-    ownerClerkUserId: userId,
-    ownerEmail: primaryEmail,
-    ownerDisplayName: displayName,
-    name: input.name,
-    phone: input.phone,
-    address: input.address,
-    slugBase,
-  });
+  try {
+    return await storesRepo.createWithOwner({
+      ownerClerkUserId: userId,
+      ownerEmail: primaryEmail,
+      ownerDisplayName: displayName,
+      name: input.name,
+      phone: input.phone,
+      address: input.address,
+      slugBase,
+    });
+  } catch (err) {
+    if (!(err instanceof AppError) || err.httpStatus >= 500) {
+      log("error", "store.create.failed", {
+        code: err instanceof AppError ? err.code : "INTERNAL",
+      });
+      Sentry.captureException(err, { tags: { operation: "createStoreForCurrentUser" } });
+    }
+    throw err;
+  }
 }
 
 export async function getStoreProfile(ctx: AuthContext): Promise<StoreProfileView> {

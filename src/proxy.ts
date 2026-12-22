@@ -5,14 +5,20 @@ import { getErrorMessage } from "@/lib/copy/messages.en";
 const isClerkFreeRoute = createRouteMatcher([
   "/",
   "/privacy",
-  "/s(.*)",
+  "/s",
+  "/s/(.*)",
   "/api/public/(.*)",
   "/api/health",
   "/api/webhooks/clerk",
   "/api/cron/(.*)",
 ]);
 
-const isPublicAuthUiRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
+const isPublicAuthUiRoute = createRouteMatcher([
+  "/sign-in",
+  "/sign-in/(.*)",
+  "/sign-up",
+  "/sign-up/(.*)",
+]);
 
 const isProtectedApiRoute = createRouteMatcher(["/api/dashboard/(.*)", "/api/admin/(.*)"]);
 const MUTATION_METHODS = new Set(["POST", "PATCH", "DELETE", "PUT"]);

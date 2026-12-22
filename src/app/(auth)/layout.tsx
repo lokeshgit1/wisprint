@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ClerkProvider } from "@clerk/nextjs";
+import { ClerkProvider, Show, SignOutButton, UserButton } from "@clerk/nextjs";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { ArrowLeft } from "lucide-react";
 import { AuthShowcasePanel } from "@/components/auth/AuthShowcasePanel";
+import { CLERK_PROVIDER_ROUTES } from "@/lib/auth/clerkRoutes";
 import { messages } from "@/lib/copy/messages.en";
 import "./auth.css";
 
@@ -31,7 +32,7 @@ export const dynamic = "force-dynamic";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider {...CLERK_PROVIDER_ROUTES}>
       <div
         className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable} qx-auth-studio flex min-h-screen flex-col lg:flex-row`}
       >
@@ -54,14 +55,39 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 {messages.brand.name}
               </span>
             </Link>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 rounded-full border border-[rgba(17,19,24,0.12)] bg-white px-3 py-1 text-xs font-semibold text-[#111318]"
-            >
-              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-              <span>Home</span>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Show when="signed-in">
+                <UserButton />
+              </Show>
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1 rounded-full border border-[rgba(17,19,24,0.12)] bg-white px-3 py-1 text-xs font-semibold text-[#111318]"
+              >
+                <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+                <span>Home</span>
+              </Link>
+            </div>
           </div>
+
+          {/* Signed-in Account Bar (Desktop) */}
+          <Show when="signed-in">
+            <div className="hidden items-center justify-between border-b border-[rgba(17,19,24,0.08)] bg-white/70 px-6 py-3 backdrop-blur-sm lg:flex">
+              <span className="qx-auth-mono text-[11px] font-medium tracking-[0.08em] text-[#666d7d] uppercase">
+                Signed in
+              </span>
+              <div className="flex items-center gap-3">
+                <UserButton showName />
+                <SignOutButton redirectUrl={CLERK_PROVIDER_ROUTES.afterSignOutUrl}>
+                  <button
+                    type="button"
+                    className="cursor-pointer rounded-full border border-[rgba(17,19,24,0.14)] bg-white px-3 py-1.5 text-xs font-semibold text-[#111318] transition-colors hover:border-[#2563EB]/40 hover:bg-[#faf9f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+                  >
+                    Sign out
+                  </button>
+                </SignOutButton>
+              </div>
+            </div>
+          </Show>
 
           {/* Right Auth Form Stage */}
           <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8">

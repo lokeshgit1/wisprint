@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/dashboard/AppShell";
 import { DashboardRealtimeProvider } from "@/components/dashboard/DashboardRealtimeProvider";
+import { CLERK_PROVIDER_ROUTES } from "@/lib/auth/clerkRoutes";
 import { AppError } from "@/lib/domain/errors";
 import { getAuthContext } from "@/server/auth/authContext";
 import { getFeatureFlags } from "@/server/services/featureFlagsService";
@@ -54,7 +55,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const flags = getFeatureFlags();
 
   return (
-    <ClerkProvider>
+    <ClerkProvider {...CLERK_PROVIDER_ROUTES}>
       <div
         className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
       >
