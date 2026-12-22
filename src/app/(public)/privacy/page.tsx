@@ -4,7 +4,11 @@ import { PRIVACY_NOTICE_VERSION } from "@/lib/constants";
 import { messages } from "@/lib/copy/messages.en";
 import "../s/customer.css";
 
+const DEFAULT_SUPPORT_EMAIL = "wisboxcloud@gmail.com";
+
 export default function PrivacyPage() {
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || DEFAULT_SUPPORT_EMAIL;
+
   return (
     <div className="qx-cust-page">
       <div className="border-b border-[rgba(17,19,24,0.08)] bg-white/80 backdrop-blur-md">
@@ -121,7 +125,13 @@ export default function PrivacyPage() {
           <div className="border-t border-[rgba(17,19,24,0.08)] pt-4">
             <h2 className="text-base font-semibold text-[#111318]">Early deletion requests</h2>
             <p className="mt-2 text-[#4b5262]">
-              Ask the print shop counter to mark or cancel your order, or contact platform support
+              Ask the print shop counter to mark or cancel your order, or email{" "}
+              <a
+                href={`mailto:${supportEmail}?subject=Early%20Deletion%20Request`}
+                className="font-medium text-[#2563EB] underline underline-offset-2 hover:text-[#1d4ed8]"
+              >
+                {supportEmail}
+              </a>{" "}
               with your order number (for example{" "}
               <span className="rounded bg-[#f7f6f2] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#111318]">
                 XR-7K4P2M
