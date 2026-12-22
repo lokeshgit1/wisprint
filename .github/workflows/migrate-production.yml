@@ -1,0 +1,50 @@
+name: Migrate Production Database
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_backup_verified:
+        description: "Type 'YES' to confirm Supabase production backup was checked before applying migrations"
+        required: true
+        type: string
+
+jobs:
+  migrate-production:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROD_SUPABASE_PROJECT_REF: ${{ secrets.PROD_SUPABASE_PROJECT_REF }}
+      PROD_SUPABASE_DB_PASSWORD: ${{ secrets.PROD_SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Confirm backup verification
+        run: |
+          if [ "${{ inputs.confirm_backup_verified }}" != "YES" ]; then
+            echo "Backup verification input must equal YES."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Validate production migration secrets
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing SUPABASE_ACCESS_TOKEN secret" && exit 1)
+          test -n "$PROD_SUPABASE_PROJECT_REF" || (echo "Missing PROD_SUPABASE_PROJECT_REF secret" && exit 1)
+          test -n "$PROD_SUPABASE_DB_PASSWORD" || (echo "Missing PROD_SUPABASE_DB_PASSWORD secret" && exit 1)
+      - run: pnpm install --frozen-lockfile
+      - name: Dry-run production migrations
+        run: >
+          pnpm exec supabase db push
+          --dry-run
+          --remote "$PROD_SUPABASE_PROJECT_REF"
+          --password "$PROD_SUPABASE_DB_PASSWORD"
+          --yes
+      - name: Apply migrations to production Supabase
+        run: >
+          pnpm exec supabase db push
+          --remote "$PROD_SUPABASE_PROJECT_REF"
+          --password "$PROD_SUPABASE_DB_PASSWORD"
+          --yes

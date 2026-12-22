@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --input: #64748b;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --ring: #1d4ed8;
+  --warning-fg: #92400e;
+  --warning-bg: #fef3c7;
+  --success-fg: #166534;
+  --success-bg: #dcfce7;
+  --radius: 0.5rem;
+
+  --status-new-fg: #1e40af;
+  --status-new-bg: #dbeafe;
+  --status-printing-fg: #92400e;
+  --status-printing-bg: #fef3c7;
+  --status-completed-fg: #166534;
+  --status-completed-bg: #dcfce7;
+  --status-cancelled-fg: #334155;
+  --status-cancelled-bg: #f1f5f9;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-success-fg: var(--success-fg);
+  --color-success-bg: var(--success-bg);
+
+  --color-status-new: var(--status-new-fg);
+  --color-status-new-bg: var(--status-new-bg);
+  --color-status-printing: var(--status-printing-fg);
+  --color-status-printing-bg: var(--status-printing-bg);
+  --color-status-completed: var(--status-completed-fg);
+  --color-status-completed-bg: var(--status-completed-bg);
+  --color-status-cancelled: var(--status-cancelled-fg);
+  --color-status-cancelled-bg: var(--status-cancelled-bg);
+
+  --radius-lg: var(--radius);
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

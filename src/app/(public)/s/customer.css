@@ -1,0 +1,250 @@
+/* QR Xerox Customer Portal System — Zero web fonts (NFR-01), Scoped to .qx-cust-page */
+
+.qx-cust-page {
+  --cust-obsidian: #0a0d12;
+  --cust-obsidian-elevated: #141a24;
+  --cust-paper: #f7f6f2;
+  --cust-sheet: #ffffff;
+  --cust-tray: #eceae2;
+  --cust-tray-soft: #f3f1ea;
+  --cust-ink: #111318;
+  --cust-ink-muted: #4b5262;
+  --cust-ink-subtle: #666d7d;
+  --cust-cobalt: #2563eb;
+  --cust-cobalt-deep: #1d4ed8;
+  --cust-hairline: rgba(17, 19, 24, 0.09);
+  --cust-hairline-strong: rgba(17, 19, 24, 0.18);
+  --cust-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Noto Sans",
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  background-color: var(--cust-paper);
+  background-image: radial-gradient(rgba(17, 19, 24, 0.065) 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: var(--cust-ink);
+  min-height: 100vh;
+  text-rendering: optimizeLegibility;
+}
+
+.qx-cust-page ::selection {
+  background-color: var(--cust-cobalt);
+  color: #ffffff;
+}
+
+.qx-cust-card {
+  background-color: var(--cust-sheet);
+  border: 1px solid var(--cust-hairline);
+  box-shadow:
+    0 1px 2px rgba(17, 19, 24, 0.04),
+    0 14px 34px -18px rgba(10, 13, 18, 0.11);
+}
+
+/* Registration crop marks on architectural frames */
+.qx-cust-crop {
+  position: relative;
+}
+
+.qx-cust-crop::before,
+.qx-cust-crop::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+}
+
+.qx-cust-crop-light::before {
+  top: 8px;
+  left: 8px;
+  border-top: 1px solid rgba(17, 19, 24, 0.22);
+  border-left: 1px solid rgba(17, 19, 24, 0.22);
+}
+
+.qx-cust-crop-light::after {
+  right: 8px;
+  bottom: 8px;
+  border-right: 1px solid rgba(17, 19, 24, 0.22);
+  border-bottom: 1px solid rgba(17, 19, 24, 0.22);
+}
+
+.qx-cust-crop-dark::before {
+  top: 9px;
+  left: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.qx-cust-crop-dark::after {
+  right: 9px;
+  bottom: 9px;
+  border-right: 1px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+/* Kinetic motion keyframes */
+@keyframes qxCustPageRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.qx-cust-enter {
+  animation: qxCustPageRise 260ms var(--cust-ease-out) both;
+}
+
+@keyframes qxCustLineMask {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+.qx-cust-line-rise {
+  animation: qxCustLineMask 300ms var(--cust-ease-out) both;
+}
+
+@keyframes qxCustFloatSheet {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+
+.qx-cust-sheet-float {
+  animation: qxCustFloatSheet 4.2s ease-in-out infinite;
+}
+
+@keyframes qxCustFloatSheetFront {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1.5deg);
+  }
+}
+
+.qx-cust-sheet-float-front {
+  animation: qxCustFloatSheetFront 3.8s ease-in-out infinite;
+}
+
+@keyframes qxCustDropScan {
+  0% {
+    opacity: 0;
+    transform: translateY(0px);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(96px);
+  }
+}
+
+.qx-cust-scan-rail {
+  animation: qxCustDropScan 1.5s var(--cust-ease-out) infinite;
+}
+
+/* Smooth CSS grid accordion expand */
+.qx-cust-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 210ms var(--cust-ease-out);
+}
+
+.qx-cust-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.qx-cust-accordion-inner {
+  overflow: hidden;
+}
+
+/* Perforated counter receipt notch cutouts */
+.qx-cust-perforation {
+  position: relative;
+}
+
+.qx-cust-perforation::before,
+.qx-cust-perforation::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: var(--cust-paper);
+  border: 1px solid var(--cust-hairline);
+  transform: translateY(-50%);
+}
+
+.qx-cust-perforation::before {
+  left: -11px;
+}
+
+.qx-cust-perforation::after {
+  right: -11px;
+}
+
+/* Live counter dot halo */
+@keyframes qxCustPulseDot {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.qx-cust-live-dot {
+  animation: qxCustPulseDot 2.3s var(--cust-ease-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qx-cust-enter,
+  .qx-cust-line-rise,
+  .qx-cust-sheet-float,
+  .qx-cust-sheet-float-front,
+  .qx-cust-scan-rail,
+  .qx-cust-live-dot {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .qx-cust-accordion {
+    transition: none !important;
+  }
+}

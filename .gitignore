@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Supabase local
+supabase/.temp/
+
+# Local AI assistant / skill tooling
+.agents/
+.claude/
+.hallmark/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+*.log

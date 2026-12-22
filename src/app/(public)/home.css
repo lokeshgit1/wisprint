@@ -1,0 +1,568 @@
+/* QR Xerox Editorial Kinetic System | Scoped to (public)/page.tsx */
+
+:root {
+  --qx-obsidian: #0a0d12;
+  --qx-obsidian-elevated: #121721;
+  --qx-obsidian-surface: #181f2c;
+  --qx-obsidian-border: rgba(245, 246, 248, 0.12);
+  --qx-obsidian-border-strong: rgba(245, 246, 248, 0.22);
+  --qx-porcelain: #f5f6f8;
+  --qx-porcelain-muted: #b4bcc9;
+  --qx-porcelain-subtle: #8b95a6;
+
+  --qx-paper: #f7f6f2;
+  --qx-sheet: #ffffff;
+  --qx-tray: #eceae2;
+  --qx-ink: #111318;
+  --qx-ink-muted: #4c525e;
+  --qx-ink-subtle: #636975;
+  --qx-hairline: rgba(17, 19, 24, 0.1);
+  --qx-hairline-strong: rgba(17, 19, 24, 0.2);
+
+  --qx-cobalt: #2563eb;
+  --qx-cobalt-deep: #1d4ed8;
+  --qx-cobalt-hover: #1e40af;
+
+  --qx-status-new-fg: #1e40af;
+  --qx-status-new-bg: #dbeafe;
+  --qx-status-printing-fg: #92400e;
+  --qx-status-printing-bg: #fef3c7;
+  --qx-status-completed-fg: #166534;
+  --qx-status-completed-bg: #dcfce7;
+
+  /* Optical glass navbar tokens */
+  --qx-glass-dark-bg: rgba(14, 18, 26, 0.62);
+  --qx-glass-dark-border: rgba(255, 255, 255, 0.14);
+  --qx-glass-dark-specular: rgba(255, 255, 255, 0.22);
+  --qx-glass-dark-rail: rgba(255, 255, 255, 0.05);
+  --qx-glass-dark-pill: rgba(255, 255, 255, 0.14);
+
+  --qx-glass-light-bg: rgba(255, 255, 255, 0.74);
+  --qx-glass-light-border: rgba(17, 19, 24, 0.11);
+  --qx-glass-light-specular: rgba(255, 255, 255, 0.94);
+  --qx-glass-light-rail: rgba(17, 19, 24, 0.045);
+  --qx-glass-light-pill: rgba(255, 255, 255, 0.96);
+
+  --qx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --qx-ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.qx-home {
+  font-family:
+    var(--font-home-body),
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  background-color: var(--qx-paper);
+  color: var(--qx-ink);
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+.qx-home ::selection {
+  background-color: var(--qx-cobalt);
+  color: #ffffff;
+}
+
+.qx-home .qx-display {
+  font-family: var(--font-home-display), var(--font-home-body), system-ui, sans-serif;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.qx-home .qx-mono {
+  font-family: var(--font-home-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural surfaces & dot matrices */
+.qx-home .qx-stage-obsidian {
+  background-color: var(--qx-obsidian);
+  color: var(--qx-porcelain);
+}
+
+.qx-home .qx-stage-paper {
+  background-color: var(--qx-paper);
+  color: var(--qx-ink);
+}
+
+.qx-home .qx-draft-grid {
+  background-image: radial-gradient(rgba(17, 19, 24, 0.085) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.qx-home .qx-draft-grid-dark {
+  background-image: radial-gradient(rgba(245, 246, 248, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Registration crop marks */
+.qx-home .qx-crop-light,
+.qx-home .qx-crop-dark {
+  position: relative;
+}
+
+.qx-home .qx-crop-light::before,
+.qx-home .qx-crop-light::after,
+.qx-home .qx-crop-dark::before,
+.qx-home .qx-crop-dark::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border-style: solid;
+  transition:
+    transform 240ms var(--qx-ease-out),
+    border-color 240ms var(--qx-ease-out);
+}
+
+.qx-home .qx-crop-light::before {
+  top: 10px;
+  left: 10px;
+  border-width: 1px 0 0 1px;
+  border-color: rgba(17, 19, 24, 0.22);
+}
+
+.qx-home .qx-crop-light::after {
+  right: 10px;
+  bottom: 10px;
+  border-width: 0 1px 1px 0;
+  border-color: rgba(17, 19, 24, 0.22);
+}
+
+.qx-home .qx-crop-dark::before {
+  top: 14px;
+  left: 14px;
+  border-width: 1px 0 0 1px;
+  border-color: rgba(245, 246, 248, 0.26);
+}
+
+.qx-home .qx-crop-dark::after {
+  right: 14px;
+  bottom: 14px;
+  border-width: 0 1px 1px 0;
+  border-color: rgba(245, 246, 248, 0.26);
+}
+
+.qx-home .qx-crop-dark:hover::before {
+  transform: translate(3px, 3px);
+  border-color: rgba(245, 246, 248, 0.48);
+}
+
+.qx-home .qx-crop-dark:hover::after {
+  transform: translate(-3px, -3px);
+  border-color: rgba(245, 246, 248, 0.48);
+}
+
+/* 3D Hardware Perspective Rig */
+.qx-home .qx-3d-perspective {
+  perspective: 1400px;
+}
+
+.qx-home .qx-3d-preserve {
+  transform-style: preserve-3d;
+}
+
+.qx-home .qx-3d-plane-mid {
+  transform: translateZ(24px);
+}
+
+.qx-home .qx-3d-plane-front {
+  transform: translateZ(56px);
+}
+
+/* Kinetic text mask & blur-crossfade */
+@keyframes qx-line-rise {
+  from {
+    opacity: 0;
+    transform: translateY(108%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+
+@keyframes qx-enter-soft {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes qx-blur-phrase-in {
+  0% {
+    opacity: 0.25;
+    filter: blur(3px);
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes qx-curtain-clip {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes qx-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes qx-scan-sweep {
+  0% {
+    transform: translateY(-4%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(108%);
+    opacity: 0;
+  }
+}
+
+@keyframes qx-transfer-dash {
+  from {
+    stroke-dashoffset: 160;
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes qx-packet-dot {
+  0% {
+    opacity: 0;
+    transform: translate(6px, 54px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(32px, 28px) scale(1);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(72px, 14px) scale(1);
+  }
+  92% {
+    opacity: 1;
+    transform: translate(106px, 16px) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(112px, 16px) scale(0.6);
+  }
+}
+
+@keyframes qx-row-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+    background-color: rgba(37, 99, 235, 0.24);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(0);
+    background-color: rgba(37, 99, 235, 0.14);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    background-color: rgba(37, 99, 235, 0.08);
+  }
+}
+
+@keyframes qx-toast-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@keyframes qx-stamp-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes qx-number-tick {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qx-scene-crossfade {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1);
+  }
+}
+
+@keyframes qx-auto-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Optical glass navigation chrome */
+.qx-home .qx-nav-glass {
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  transition:
+    background-color 260ms var(--qx-ease-out),
+    border-color 260ms var(--qx-ease-out),
+    box-shadow 260ms var(--qx-ease-out),
+    color 220ms var(--qx-ease-out);
+}
+
+.qx-home .qx-nav-glass[data-tone="dark"] {
+  background-color: var(--qx-glass-dark-bg);
+  border-color: var(--qx-glass-dark-border);
+  box-shadow:
+    inset 0 1px 0 var(--qx-glass-dark-specular),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 18px 42px -14px rgba(0, 0, 0, 0.6);
+}
+
+.qx-home .qx-nav-glass[data-tone="light"] {
+  background-color: var(--qx-glass-light-bg);
+  border-color: var(--qx-glass-light-border);
+  box-shadow:
+    inset 0 1px 0 var(--qx-glass-light-specular),
+    0 14px 36px -12px rgba(17, 19, 24, 0.14);
+}
+
+.qx-home .qx-nav-rail[data-tone="dark"] {
+  background-color: var(--qx-glass-dark-rail);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.qx-home .qx-nav-rail[data-tone="light"] {
+  background-color: var(--qx-glass-light-rail);
+  box-shadow: inset 0 1px 2px rgba(17, 19, 24, 0.05);
+}
+
+.qx-home .qx-nav-pill-overlay {
+  transition:
+    clip-path 240ms var(--qx-ease-out),
+    opacity 160ms var(--qx-ease-out);
+}
+
+.qx-home .qx-nav-drawer {
+  transform-origin: top right;
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  transition:
+    opacity 200ms var(--qx-ease-out),
+    transform 220ms var(--qx-ease-out),
+    background-color 240ms var(--qx-ease-out),
+    border-color 240ms var(--qx-ease-out);
+}
+
+.qx-home .qx-nav-drawer[data-open="false"] {
+  opacity: 0;
+  transform: scale(0.96) translateY(-6px);
+  pointer-events: none;
+}
+
+.qx-home .qx-nav-drawer[data-open="true"] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+
+/* Scroll reveal & clip-path reveals */
+.qx-home .qx-sr {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 540ms var(--qx-ease-out),
+    transform 540ms var(--qx-ease-out);
+}
+
+.qx-home .qx-sr[data-sr="hidden"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.qx-home .qx-clip-frame {
+  clip-path: inset(0 0 0 0 round 16px);
+  transition:
+    clip-path 680ms var(--qx-ease-out),
+    transform 680ms var(--qx-ease-out);
+}
+
+.qx-home .qx-clip-frame[data-clip="hidden"] {
+  clip-path: inset(10% 0 10% 0 round 16px);
+  transform: scale(1.04);
+}
+
+/* Smooth GPU-friendly FAQ accordion */
+.qx-home .qx-accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms var(--qx-ease-out),
+    opacity 200ms var(--qx-ease-out);
+}
+
+.qx-home .qx-accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.qx-home .qx-accordion-inner {
+  overflow: hidden;
+}
+
+/* Marquee hover pause */
+.qx-home .qx-marquee-wrapper:hover .qx-marquee-track,
+.qx-home .qx-marquee-wrapper:focus-within .qx-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qx-home .qx-line-mask > span {
+    display: inline-block;
+    animation: qx-line-rise 620ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-enter-soft {
+    animation: qx-enter-soft 520ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-curtain-stage {
+    animation: qx-curtain-clip 720ms var(--qx-ease-out) 140ms both;
+  }
+
+  .qx-home .qx-blur-phrase {
+    animation: qx-blur-phrase-in 380ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-marquee-track {
+    animation: qx-marquee-scroll 34s linear infinite;
+  }
+
+  .qx-home .qx-scan-once {
+    animation: qx-scan-sweep 1100ms var(--qx-ease-out) 540ms both;
+  }
+
+  .qx-home .qx-scan-active {
+    animation: qx-scan-sweep 800ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-transfer-path {
+    stroke-dasharray: 160;
+    animation: qx-transfer-dash 840ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-packet {
+    animation: qx-packet-dot 800ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-row-arrive {
+    animation: qx-row-arrive 1400ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-toast-pop {
+    animation: qx-toast-pop 2400ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-stamp-in {
+    animation: qx-stamp-in 260ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-number-tick {
+    animation: qx-number-tick 260ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-scene-crossfade {
+    animation: qx-scene-crossfade 340ms var(--qx-ease-out) both;
+  }
+
+  .qx-home .qx-auto-bar {
+    transform-origin: left center;
+    animation: qx-auto-bar 4400ms linear both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qx-home *,
+  .qx-home *::before,
+  .qx-home *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .qx-home .qx-sr[data-sr="hidden"],
+  .qx-home .qx-clip-frame[data-clip="hidden"] {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+}

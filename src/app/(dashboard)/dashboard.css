@@ -1,0 +1,301 @@
+/* QR Xerox Counter Workbench Design System — Scoped to (dashboard) */
+
+.qx-dash-shell {
+  --dash-obsidian: #0a0d12;
+  --dash-obsidian-elevated: #121721;
+  --dash-obsidian-surface: #18202d;
+  --dash-obsidian-border: rgba(245, 246, 248, 0.11);
+  --dash-porcelain: #f5f6f8;
+  --dash-porcelain-muted: #98a2b3;
+
+  --dash-paper: #f7f6f2;
+  --dash-sheet: #ffffff;
+  --dash-tray: #eceae2;
+  --dash-tray-soft: #f2f0e9;
+  --dash-ink: #111318;
+  --dash-ink-muted: #4b5262;
+  --dash-ink-subtle: #666d7d;
+  --dash-hairline: rgba(17, 19, 24, 0.09);
+  --dash-hairline-strong: rgba(17, 19, 24, 0.18);
+
+  --dash-cobalt: #2563eb;
+  --dash-cobalt-deep: #1d4ed8;
+  --dash-cobalt-soft: rgba(37, 99, 235, 0.1);
+
+  --dash-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dash-ease-snap: cubic-bezier(0.2, 0, 0, 1);
+
+  font-family:
+    var(--font-dash-body),
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  background-color: var(--dash-paper);
+  color: var(--dash-ink);
+  text-rendering: optimizeLegibility;
+}
+
+.qx-dash-shell ::selection {
+  background-color: var(--dash-cobalt);
+  color: #ffffff;
+}
+
+.qx-dash-display {
+  font-family: var(--font-dash-display), var(--font-dash-body), system-ui, sans-serif;
+}
+
+.qx-dash-mono {
+  font-family: var(--font-dash-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Workbench architectural dot grid */
+.qx-dash-workbench {
+  background-color: var(--dash-paper);
+  background-image: radial-gradient(rgba(17, 19, 24, 0.065) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Obsidian navigation rail */
+.qx-dash-rail {
+  background-color: var(--dash-obsidian);
+  background-image: radial-gradient(rgba(245, 246, 248, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--dash-porcelain);
+  border-color: var(--dash-obsidian-border);
+}
+
+/* Frosted optical-glass top bar */
+.qx-dash-topbar {
+  background-color: rgba(247, 246, 242, 0.82);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-bottom: 1px solid var(--dash-hairline);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 6px 24px -18px rgba(10, 13, 18, 0.16);
+}
+
+/* Gallery Paper elevated card */
+.qx-dash-card {
+  background-color: var(--dash-sheet);
+  border: 1px solid var(--dash-hairline);
+  box-shadow:
+    0 1px 2px rgba(17, 19, 24, 0.03),
+    0 10px 28px -16px rgba(17, 19, 24, 0.09);
+}
+
+.qx-dash-card-interactive {
+  background-color: var(--dash-sheet);
+  border: 1px solid var(--dash-hairline);
+  box-shadow:
+    0 1px 2px rgba(17, 19, 24, 0.03),
+    0 10px 28px -16px rgba(17, 19, 24, 0.09);
+  transition:
+    transform 190ms var(--dash-ease-out),
+    border-color 190ms var(--dash-ease-out),
+    box-shadow 190ms var(--dash-ease-out),
+    background-color 160ms var(--dash-ease-out);
+}
+
+.qx-dash-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--dash-hairline-strong);
+  box-shadow:
+    0 4px 10px -2px rgba(17, 19, 24, 0.05),
+    0 18px 34px -16px rgba(17, 19, 24, 0.14);
+}
+
+.qx-dash-card-interactive:active {
+  transform: translateY(0) scale(0.992);
+}
+
+/* Registration crop marks on architectural frames */
+.qx-dash-crop {
+  position: relative;
+}
+
+.qx-dash-crop::before,
+.qx-dash-crop::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  border-color: rgba(17, 19, 24, 0.22);
+}
+
+.qx-dash-crop::before {
+  top: 7px;
+  left: 7px;
+  border-top: 1px solid rgba(17, 19, 24, 0.22);
+  border-left: 1px solid rgba(17, 19, 24, 0.22);
+}
+
+.qx-dash-crop::after {
+  right: 7px;
+  bottom: 7px;
+  border-right: 1px solid rgba(17, 19, 24, 0.22);
+  border-bottom: 1px solid rgba(17, 19, 24, 0.22);
+}
+
+/* Keyframe choreography */
+@keyframes qxDashPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.qx-dash-page-enter {
+  animation: qxDashPageEnter 210ms var(--dash-ease-out) both;
+}
+
+@keyframes qxDashLineRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+.qx-dash-line-rise {
+  animation: qxDashLineRise 270ms var(--dash-ease-out) both;
+}
+
+@keyframes qxDashStaggerItem {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.qx-dash-stagger-item {
+  animation: qxDashStaggerItem 220ms var(--dash-ease-out) both;
+  animation-delay: calc(var(--qx-idx, 0) * 28ms);
+}
+
+@keyframes qxDashDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.qx-dash-dialog-enter {
+  animation: qxDashDialogIn 180ms var(--dash-ease-out) both;
+}
+
+/* Live signal ping — strictly for active Live status dot */
+@keyframes qxDashLiveHalo {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.qx-dash-live-halo {
+  animation: qxDashLiveHalo 2.2s var(--dash-ease-out) infinite;
+}
+
+/* Acoustic wave bars when sound chime is armed */
+@keyframes qxDashWaveBar {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.qx-dash-wave-bar {
+  transform-origin: center bottom;
+  animation: qxDashWaveBar 1.15s ease-in-out infinite;
+}
+
+/* 3D Acrylic Standee scan sweep beam */
+@keyframes qxDashLaserSweep {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(205px);
+  }
+}
+
+.qx-dash-laser-sweep {
+  animation: qxDashLaserSweep 1.35s var(--dash-ease-out) infinite;
+}
+
+/* 3D Acrylic counter slab perspective helper */
+.qx-standee-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Respect accessibility motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .qx-dash-page-enter,
+  .qx-dash-line-rise,
+  .qx-dash-stagger-item,
+  .qx-dash-dialog-enter,
+  .qx-dash-live-halo,
+  .qx-dash-wave-bar,
+  .qx-dash-laser-sweep {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .qx-dash-card-interactive {
+    transition: none !important;
+  }
+
+  .qx-dash-card-interactive:hover,
+  .qx-dash-card-interactive:active {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .qx-dash-shell,
+  .qx-dash-workbench {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+}
