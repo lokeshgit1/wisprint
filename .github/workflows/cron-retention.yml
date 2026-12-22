@@ -1,0 +1,27 @@
+name: Hourly Retention Cron
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  retention:
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_HOURLY_RETENTION_CRON == 'true'
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Validate cron configuration
+        run: |
+          test -n "$APP_URL" || (echo "Missing APP_URL repository variable" && exit 1)
+          test -n "$CRON_SECRET" || (echo "Missing CRON_SECRET repository secret" && exit 1)
+      - name: Trigger retention endpoint
+        run: |
+          status=$(curl -sS -o /tmp/retention.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${APP_URL%/}/api/cron/retention")
+          cat /tmp/retention.json
+          echo "HTTP_STATUS=$status"
+          test "$status" -eq 200
