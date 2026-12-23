@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { PrintImageSheet } from "@/components/orders/PrintImageSheet";
 import { AppError } from "@/lib/domain/errors";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { getPreviewUrl } from "@/server/services/filesService";
 
 export default async function PrintOrderImagePage({
@@ -9,7 +9,7 @@ export default async function PrintOrderImagePage({
 }: {
   params: Promise<{ orderId: string; fileId: string }>;
 }) {
-  const ctx = await getAuthContext();
+  const ctx = await requireDashboardAuth();
   const { orderId, fileId } = await params;
 
   let preview;

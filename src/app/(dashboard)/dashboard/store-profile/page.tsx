@@ -4,11 +4,11 @@ import { DashboardHeader } from "@/components/dashboard/DashboardMotionPrimitive
 import { StoreProfileForm } from "@/components/dashboard/StoreProfileForm";
 import { messages } from "@/lib/copy/messages.en";
 import { hasPermission } from "@/lib/domain/permissions";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { getStoreProfile } from "@/server/services/storesService";
 
 export default async function StoreProfilePage() {
-  const ctx = await getAuthContext();
+  const ctx = await requireDashboardAuth();
 
   if (!hasPermission(ctx.role, "store.update")) {
     return (

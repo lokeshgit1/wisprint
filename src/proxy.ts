@@ -23,6 +23,10 @@ const isPublicAuthUiRoute = createRouteMatcher([
 const isProtectedApiRoute = createRouteMatcher(["/api/dashboard/(.*)", "/api/admin/(.*)"]);
 const MUTATION_METHODS = new Set(["POST", "PATCH", "DELETE", "PUT"]);
 
+function isServerActionRequest(req: NextRequest): boolean {
+  return req.method === "POST" && req.headers.has("next-action");
+}
+
 function normalizeOrigin(raw: string | undefined): string | null {
   if (!raw) {
     return null;
@@ -89,6 +93,33 @@ const clerkHandler = clerkMiddleware(async (auth, req) => {
         },
         { status: 403, headers: { "Cache-Control": "no-store" } },
       );
+    }
+    return;
+  }
+
+  // Handle Next.js Server Actions explicitly before auth.protect(): Next.js 16 omits
+  // `next-url` unless an interception route is active, causing Clerk's protect() to fall
+  // through to notFound() (/clerk_* 404 HTML) instead of returning a Server Action response.
+  if (isServerActionRequest(req)) {
+    if (!isAllowedOrigin(req)) {
+      return new NextResponse("FORBIDDEN", {
+        status: 403,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    const { userId } = await auth();
+    if (!userId) {
+      return new NextResponse("UNAUTHENTICATED", {
+        status: 401,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
     }
     return;
   }

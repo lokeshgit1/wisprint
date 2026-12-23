@@ -1,25 +1,56 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MapPin, Phone, ShieldAlert, Upload, FileUp } from "lucide-react";
+import { AlertCircle, FileUp, MapPin, Phone, ShieldAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { getFieldMessage, messages } from "@/lib/copy/messages.en";
-import { UpdateStoreProfileSchema, type UpdateStoreProfileInput } from "@/lib/validation/store";
+import { ApiError, apiFetch } from "@/client/apiFetch";
 import {
-  removeStoreLogoAction,
-  updateStoreProfileAction,
-  uploadStoreLogoAction,
-} from "@/server/actions/stores";
+  buildSignInRedirectUrl,
+  runServerAction,
+  runWithSessionRetry,
+} from "@/client/serverAction";
+import { uploadFilesBatch } from "@/client/uploadManager";
+import { getErrorMessage, getFieldMessage, messages } from "@/lib/copy/messages.en";
+import {
+  validateLogoClientFile,
+  type AllowedLogoExt,
+  type AllowedLogoMime,
+} from "@/lib/domain/files";
+import { UpdateStoreProfileSchema, type UpdateStoreProfileInput } from "@/lib/validation/store";
+import { removeStoreLogoAction, updateStoreProfileAction } from "@/server/actions/stores";
 import type { StoreProfileView } from "@/server/services/storesService";
+
+type LogoIntentResponse = {
+  fileId: string;
+  ext: AllowedLogoExt;
+  signedUrl: string;
+  token: string;
+  contentType: AllowedLogoMime;
+};
 
 export function StoreProfileForm({ profile }: { profile: StoreProfileView }) {
   const router = useRouter();
+  const { getToken } = useAuth();
   const isSuspended = profile.status === "suspended";
-  const [logoUrl, setLogoUrl] = useState<string | null>(profile.logoUrl);
-  const [isLogoPending, startLogoTransition] = useTransition();
+  const [logoOverride, setLogoOverride] = useState<{
+    url: string | null;
+    base: string | null;
+  } | null>(null);
+  const [logoAction, setLogoAction] = useState<"idle" | "uploading" | "removing">("idle");
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isActionPending, startLogoTransition] = useTransition();
+
+  const logoUrl =
+    logoOverride && logoOverride.base === profile.logoUrl ? logoOverride.url : profile.logoUrl;
+  const isLogoBusy = isActionPending || logoAction !== "idle";
+
+  const refreshSession = () => getToken({ skipCache: true });
+  const redirectOnUnauthenticated = () => router.replace(buildSignInRedirectUrl());
 
   const {
     register,
@@ -45,7 +76,11 @@ export function StoreProfileForm({ profile }: { profile: StoreProfileView }) {
   const monogram = previewName.charAt(0).toUpperCase() || "Q";
 
   const onSubmit = handleSubmit(async (values) => {
-    const result = await updateStoreProfileAction(values);
+    setFormError(null);
+    const result = await runServerAction(() => updateStoreProfileAction(values), {
+      refreshSession,
+      onUnauthenticated: redirectOnUnauthenticated,
+    });
     if (result.ok) {
       toast.success(messages.profile.saved);
       router.refresh();
@@ -58,36 +93,123 @@ export function StoreProfileForm({ profile }: { profile: StoreProfileView }) {
           setError(field, { message: msgKey });
         }
       }
+    } else {
+      setFormError(result.error.message);
     }
     toast.error(result.error.message);
   });
 
-  const handleLogoUpload = (file: File | undefined) => {
-    if (!file) return;
-    const formData = new FormData();
-    formData.set("logo", file);
+  const handleLogoUpload = async (file: File | undefined) => {
+    if (!file || isSuspended || isLogoBusy) return;
 
-    startLogoTransition(async () => {
-      const result = await uploadStoreLogoAction(formData);
-      if (result.ok) {
-        setLogoUrl(result.logoUrl);
-        toast.success("Logo updated");
-        router.refresh();
-      } else {
-        toast.error(result.error.message);
-      }
+    const validationCode = validateLogoClientFile({
+      name: file.name,
+      size: file.size,
+      type: file.type,
     });
+    if (validationCode) {
+      const msg = getErrorMessage(validationCode);
+      setLogoError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    setLogoError(null);
+    setLogoAction("uploading");
+
+    try {
+      await refreshSession().catch(() => null);
+
+      const intent = await runWithSessionRetry(
+        () =>
+          apiFetch<LogoIntentResponse>("/api/dashboard/store-profile/logo/intent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: file.name,
+              size: file.size,
+              type: file.type,
+            }),
+          }),
+        { refreshSession, onUnauthenticated: redirectOnUnauthenticated },
+      );
+
+      const { allSucceeded, progress } = await uploadFilesBatch({
+        tasks: [
+          {
+            clientFileId: intent.fileId,
+            file,
+            signedUrl: intent.signedUrl,
+            contentType: intent.contentType,
+          },
+        ],
+        concurrency: 1,
+        onUpdate: () => undefined,
+      });
+
+      if (!allSucceeded) {
+        const uploadErr = progress[intent.fileId]?.errorCode;
+        const msg =
+          uploadErr === "FILE_TOO_LARGE"
+            ? getErrorMessage("LOGO_TOO_LARGE")
+            : uploadErr === "FILE_TYPE_NOT_ALLOWED"
+              ? getErrorMessage("LOGO_TYPE_NOT_ALLOWED")
+              : getErrorMessage("UPLOAD_INCOMPLETE");
+        setLogoError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const finalized = await runWithSessionRetry(
+        () =>
+          apiFetch<{ logoUrl: string }>("/api/dashboard/store-profile/logo/finalize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fileId: intent.fileId,
+              ext: intent.ext,
+            }),
+          }),
+        { refreshSession, onUnauthenticated: redirectOnUnauthenticated },
+      );
+
+      setLogoOverride({ url: finalized.logoUrl, base: profile.logoUrl });
+      toast.success("Logo updated");
+      router.refresh();
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : typeof navigator !== "undefined" && navigator.onLine === false
+            ? getErrorMessage("NETWORK_ERROR")
+            : getErrorMessage("INTERNAL");
+      setLogoError(msg);
+      toast.error(msg);
+    } finally {
+      setLogoAction("idle");
+    }
   };
 
   const handleLogoRemove = () => {
+    if (isSuspended || isLogoBusy) return;
+    setLogoError(null);
+    setLogoAction("removing");
     startLogoTransition(async () => {
-      const result = await removeStoreLogoAction();
-      if (result.ok) {
-        setLogoUrl(null);
-        toast.success("Logo removed");
-        router.refresh();
-      } else {
-        toast.error(result.error.message);
+      try {
+        const result = await runServerAction(() => removeStoreLogoAction(), {
+          refreshSession,
+          onUnauthenticated: redirectOnUnauthenticated,
+        });
+        if (result.ok) {
+          setLogoOverride({ url: null, base: profile.logoUrl });
+          toast.success("Logo removed");
+          router.refresh();
+        } else {
+          setLogoError(result.error.message);
+          toast.error(result.error.message);
+        }
+      } finally {
+        setLogoAction("idle");
       }
     });
   };
@@ -101,6 +223,16 @@ export function StoreProfileForm({ profile }: { profile: StoreProfileView }) {
             <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
               <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Editing is disabled while store status is suspended.</span>
+            </div>
+          ) : null}
+
+          {formError ? (
+            <div
+              role="alert"
+              className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{formError}</span>
             </div>
           ) : null}
 
@@ -202,28 +334,43 @@ export function StoreProfileForm({ profile }: { profile: StoreProfileView }) {
                   {monogram}
                 </div>
               )}
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[rgba(17,19,24,0.14)] bg-white px-4 py-2 text-xs font-semibold text-[#111318] shadow-xs transition-colors hover:bg-[#f2f0e9]">
+              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-[rgba(17,19,24,0.14)] bg-white px-4 py-2 text-xs font-semibold text-[#111318] shadow-xs transition-colors focus-within:ring-2 focus-within:ring-[#2563EB]/40 focus-within:ring-offset-2 hover:bg-[#f2f0e9]">
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{isLogoPending ? "Uploading..." : logoUrl ? "Change" : "Upload logo"}</span>
+                <span>
+                  {logoAction === "uploading" ? "Uploading..." : logoUrl ? "Change" : "Upload logo"}
+                </span>
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  disabled={isSuspended || isLogoPending}
-                  onChange={(e) => handleLogoUpload(e.target.files?.[0])}
+                  disabled={isSuspended || isLogoBusy}
+                  onChange={(e) => {
+                    const selectedFile = e.currentTarget.files?.[0];
+                    e.currentTarget.value = "";
+                    void handleLogoUpload(selectedFile);
+                  }}
                   className="sr-only"
                 />
               </label>
               {logoUrl ? (
                 <button
                   type="button"
-                  disabled={isSuspended || isLogoPending}
+                  disabled={isSuspended || isLogoBusy}
                   onClick={handleLogoRemove}
-                  className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-60"
+                  className="min-h-9 rounded-full px-2 text-xs font-semibold text-red-600 hover:underline focus-visible:ring-2 focus-visible:ring-red-600/40 focus-visible:outline-none disabled:opacity-60"
                 >
-                  Remove
+                  {logoAction === "removing" ? "Removing..." : "Remove"}
                 </button>
               ) : null}
             </div>
+            {logoError ? (
+              <p
+                role="alert"
+                className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-red-600"
+              >
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{logoError}</span>
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(17,19,24,0.08)] pt-4">

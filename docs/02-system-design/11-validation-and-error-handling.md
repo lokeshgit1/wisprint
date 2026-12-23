@@ -112,6 +112,8 @@ Code: `normalizeIndianPhone(input, kind: 'mobile' | 'any')` in `src/lib/validati
 | `INVITATION_INVALID` (P1) | 410 | Unknown, used, revoked or expired token | Ask for a new invite | info | Acceptance page message |
 | `TOO_MANY_FILES` | 422 | > 10 files | Remove files | info | Inline (file list) |
 | `FILE_TOO_LARGE` | 422 | > 20 MB | Compress or split | info | Inline per file |
+| `LOGO_TOO_LARGE` | 422 | Logo > 1 MB | Choose smaller image | info | Inline + toast |
+| `LOGO_TYPE_NOT_ALLOWED` | 422 | Logo not PNG/JPG/WebP | Choose PNG/JPG/WebP | info | Inline + toast |
 | `ORDER_TOO_LARGE` | 422 | Total > 50 MB | Send in two orders | info | Inline (summary) |
 | `FILE_TYPE_NOT_ALLOWED` | 422 | Type or extension not allowed; `details.reason = 'heic'` for HEIC | Choose PDF/JPG/PNG | info | Inline per file |
 | `FILE_EMPTY` | 422 | 0-byte file | Choose again | info | Inline per file |

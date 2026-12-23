@@ -1,15 +1,18 @@
 "use client";
 
 import { useTransition } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, PauseCircle } from "lucide-react";
 import { toast } from "sonner";
+import { buildSignInRedirectUrl, runServerAction } from "@/client/serverAction";
 import { messages } from "@/lib/copy/messages.en";
 import type { StoreRole, StoreStatus } from "@/lib/domain/permissions";
 import { setStoreAvailabilityAction } from "@/server/actions/stores";
 
 export function StoreStatusBanner({ status, role }: { status: StoreStatus; role: StoreRole }) {
   const router = useRouter();
+  const { getToken } = useAuth();
   const [isPending, startTransition] = useTransition();
 
   if (status === "active") {
@@ -32,7 +35,10 @@ export function StoreStatusBanner({ status, role }: { status: StoreStatus; role:
 
   const handleResume = () => {
     startTransition(async () => {
-      const result = await setStoreAvailabilityAction({ status: "active" });
+      const result = await runServerAction(() => setStoreAvailabilityAction({ status: "active" }), {
+        refreshSession: () => getToken({ skipCache: true }),
+        onUnauthenticated: () => router.replace(buildSignInRedirectUrl()),
+      });
       if (result.ok) {
         toast.success("Uploads resumed");
         router.refresh();

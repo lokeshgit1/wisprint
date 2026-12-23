@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { OrderDetailView } from "@/components/orders/OrderDetailView";
 import { AppError } from "@/lib/domain/errors";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { getOrderDetail } from "@/server/services/ordersService";
 import { getStoreProfile } from "@/server/services/storesService";
 
@@ -12,7 +12,7 @@ export default async function OrderDetailPage({
   params: Promise<{ orderId: string }>;
   searchParams: Promise<{ fileError?: string }>;
 }) {
-  const ctx = await getAuthContext();
+  const ctx = await requireDashboardAuth();
   const [{ orderId }, sp, profile] = await Promise.all([
     params,
     searchParams,

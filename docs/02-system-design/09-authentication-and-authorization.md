@@ -41,7 +41,7 @@ The Next.js proxy (named `middleware.ts` before Next.js 16) runs `clerkMiddlewar
 | `/api/webhooks/clerk` | Public | Svix signature |
 | `/api/cron/(.*)` | Public | `CRON_SECRET` bearer |
 | `/sign-in(.*)`, `/sign-up(.*)` | Public | Clerk |
-| `/onboarding`, `/dashboard(.*)`, `/invite/(.*)` | `auth.protect()` → redirect to `/sign-in?redirect_url=…` | `getAuthContext()` in layouts and actions |
+| `/onboarding`, `/dashboard(.*)`, `/invite/(.*)` | Page GET: `auth.protect()` → redirect to `/sign-in?redirect_url=…`. Server Action `POST` (`next-action`): origin + session check → `401`/`403` `text/plain` (no 404 rewrite) | `requireDashboardAuth()` in layout and all dashboard pages; `getAuthContext()` in actions |
 | `/api/dashboard/(.*)` | `auth.protect()` → 401 JSON (no redirect) | `getAuthContext()` in each handler |
 | `/admin(.*)`, `/api/admin/(.*)` (P1) | `auth.protect()` | `requirePlatformAdmin()` |
 

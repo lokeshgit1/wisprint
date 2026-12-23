@@ -1,7 +1,7 @@
 import { DashboardHeader } from "@/components/dashboard/DashboardMotionPrimitives";
 import { OrdersWorkspace } from "@/components/orders/OrdersWorkspace";
 import { OrderStatusFilterSchema } from "@/lib/validation/dashboard";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { getDashboardStats, listOrders } from "@/server/services/ordersService";
 
 export default async function DashboardOrdersPage({
@@ -9,7 +9,7 @@ export default async function DashboardOrdersPage({
 }: {
   searchParams: Promise<{ status?: string; q?: string }>;
 }) {
-  const ctx = await getAuthContext();
+  const ctx = await requireDashboardAuth();
   const params = await searchParams;
   const parsedStatus = OrderStatusFilterSchema.safeParse(params.status);
   const initialStatus = parsedStatus.success ? parsedStatus.data : "active";

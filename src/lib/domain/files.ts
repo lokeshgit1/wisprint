@@ -5,6 +5,8 @@ export type DetectedImageType = "image/png" | "image/jpeg" | "image/webp";
 export type DetectedDocumentType = "application/pdf" | "image/jpeg" | "image/png" | "image/heic";
 export type AllowedDocMime = "application/pdf" | "image/jpeg" | "image/png";
 export type AllowedDocExt = "pdf" | "jpg" | "png";
+export type AllowedLogoMime = DetectedImageType;
+export type AllowedLogoExt = "png" | "jpg" | "webp";
 
 const WINDOWS_RESERVED_NAMES = new Set([
   "CON",
@@ -131,19 +133,13 @@ export function isHeicExtensionOrMime(filename: string, mimeType: string): boole
   return ext === "heic" || ext === "heif" || mime === "image/heic" || mime === "image/heif";
 }
 
-export function normalizeAllowedFileType(
+function normalizeByExtMap<TExt extends string, TMime extends string>(
   filename: string,
   declaredType: string,
-): { ext: AllowedDocExt; mime: AllowedDocMime } | null {
+  extMap: Record<string, { ext: TExt; mime: TMime }>,
+): { ext: TExt; mime: TMime } | null {
   const rawExt = getLowercaseExtension(filename);
   const rawMime = declaredType.trim().toLowerCase();
-
-  const extMap: Record<string, { ext: AllowedDocExt; mime: AllowedDocMime }> = {
-    pdf: { ext: "pdf", mime: "application/pdf" },
-    jpg: { ext: "jpg", mime: "image/jpeg" },
-    jpeg: { ext: "jpg", mime: "image/jpeg" },
-    png: { ext: "png", mime: "image/png" },
-  };
 
   const fromExt = extMap[rawExt];
   if (!fromExt) {
@@ -160,6 +156,47 @@ export function normalizeAllowedFileType(
   }
 
   return fromExt;
+}
+
+export function normalizeAllowedFileType(
+  filename: string,
+  declaredType: string,
+): { ext: AllowedDocExt; mime: AllowedDocMime } | null {
+  return normalizeByExtMap(filename, declaredType, {
+    pdf: { ext: "pdf", mime: "application/pdf" },
+    jpg: { ext: "jpg", mime: "image/jpeg" },
+    jpeg: { ext: "jpg", mime: "image/jpeg" },
+    png: { ext: "png", mime: "image/png" },
+  });
+}
+
+export function normalizeAllowedLogoType(
+  filename: string,
+  declaredType: string,
+): { ext: AllowedLogoExt; mime: AllowedLogoMime } | null {
+  return normalizeByExtMap(filename, declaredType, {
+    png: { ext: "png", mime: "image/png" },
+    jpg: { ext: "jpg", mime: "image/jpeg" },
+    jpeg: { ext: "jpg", mime: "image/jpeg" },
+    webp: { ext: "webp", mime: "image/webp" },
+  });
+}
+
+export function validateLogoClientFile(file: {
+  name: string;
+  size: number;
+  type: string;
+}): "FILE_EMPTY" | "LOGO_TOO_LARGE" | "LOGO_TYPE_NOT_ALLOWED" | null {
+  if (file.size <= 0) {
+    return "FILE_EMPTY";
+  }
+  if (file.size > LOGO_MAX_BYTES) {
+    return "LOGO_TOO_LARGE";
+  }
+  if (!normalizeAllowedLogoType(file.name, file.type)) {
+    return "LOGO_TYPE_NOT_ALLOWED";
+  }
+  return null;
 }
 
 export function sanitizeFilename(rawName: string, normalizedExt: AllowedDocExt): string {

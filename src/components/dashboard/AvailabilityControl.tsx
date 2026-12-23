@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { PauseCircle, PlayCircle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { buildSignInRedirectUrl, runServerAction } from "@/client/serverAction";
 import { messages } from "@/lib/copy/messages.en";
 import type { StoreStatus } from "@/lib/domain/permissions";
 import { setStoreAvailabilityAction } from "@/server/actions/stores";
@@ -16,6 +18,7 @@ export function AvailabilityControl({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const { getToken } = useAuth();
   const [confirmPause, setConfirmPause] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -24,7 +27,13 @@ export function AvailabilityControl({
 
   const applyStatus = (nextStatus: "active" | "paused") => {
     startTransition(async () => {
-      const result = await setStoreAvailabilityAction({ status: nextStatus });
+      const result = await runServerAction(
+        () => setStoreAvailabilityAction({ status: nextStatus }),
+        {
+          refreshSession: () => getToken({ skipCache: true }),
+          onUnauthenticated: () => router.replace(buildSignInRedirectUrl()),
+        },
+      );
       if (result.ok) {
         setConfirmPause(false);
         toast.success(nextStatus === "paused" ? "Uploads paused" : "Uploads resumed");

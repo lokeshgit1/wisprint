@@ -1,12 +1,10 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
-import { redirect } from "next/navigation";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/dashboard/AppShell";
 import { DashboardRealtimeProvider } from "@/components/dashboard/DashboardRealtimeProvider";
 import { CLERK_PROVIDER_ROUTES } from "@/lib/auth/clerkRoutes";
-import { AppError } from "@/lib/domain/errors";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { getFeatureFlags } from "@/server/services/featureFlagsService";
 import { getDashboardStats } from "@/server/services/ordersService";
 import { getStoreProfile } from "@/server/services/storesService";
@@ -36,20 +34,7 @@ const jetBrainsMono = JetBrains_Mono({
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  let ctx;
-  try {
-    ctx = await getAuthContext();
-  } catch (err) {
-    if (err instanceof AppError) {
-      if (err.code === "UNAUTHENTICATED") {
-        redirect("/sign-in");
-      }
-      if (err.code === "NO_ACTIVE_MEMBERSHIP") {
-        redirect("/onboarding");
-      }
-    }
-    throw err;
-  }
+  const ctx = await requireDashboardAuth();
 
   const [profile, stats] = await Promise.all([getStoreProfile(ctx), getDashboardStats(ctx)]);
   const flags = getFeatureFlags();

@@ -5,8 +5,11 @@ import {
   extFromLogoMime,
   hasPdfEofTrailer,
   isHeicExtensionOrMime,
+  LOGO_MAX_BYTES,
   normalizeAllowedFileType,
+  normalizeAllowedLogoType,
   sanitizeFilename,
+  validateLogoClientFile,
 } from "@/lib/domain/files";
 
 describe("domain/files", () => {
@@ -70,5 +73,28 @@ describe("domain/files", () => {
       "NOTES (3).pdf",
       "scan.jpg",
     ]);
+  });
+
+  it("validates store logo files client-side for empty, oversized, and PNG/JPG/WebP types", () => {
+    expect(normalizeAllowedLogoType("logo.webp", "image/webp")).toEqual({
+      ext: "webp",
+      mime: "image/webp",
+    });
+    expect(normalizeAllowedLogoType("logo.png", "")).toEqual({
+      ext: "png",
+      mime: "image/png",
+    });
+    expect(normalizeAllowedLogoType("logo.svg", "image/svg+xml")).toBeNull();
+
+    expect(validateLogoClientFile({ name: "logo.png", size: 0, type: "image/png" })).toBe(
+      "FILE_EMPTY",
+    );
+    expect(
+      validateLogoClientFile({ name: "logo.png", size: LOGO_MAX_BYTES + 1, type: "image/png" }),
+    ).toBe("LOGO_TOO_LARGE");
+    expect(validateLogoClientFile({ name: "logo.pdf", size: 1024, type: "application/pdf" })).toBe(
+      "LOGO_TYPE_NOT_ALLOWED",
+    );
+    expect(validateLogoClientFile({ name: "logo.jpg", size: 4096, type: "image/jpeg" })).toBeNull();
   });
 });

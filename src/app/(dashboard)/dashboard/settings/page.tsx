@@ -5,11 +5,11 @@ import { DashboardHeader } from "@/components/dashboard/DashboardMotionPrimitive
 import { SoundToggle } from "@/components/dashboard/SoundToggle";
 import { messages } from "@/lib/copy/messages.en";
 import { hasPermission } from "@/lib/domain/permissions";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { getStoreProfile } from "@/server/services/storesService";
 
 export default async function SettingsPage() {
-  const ctx = await getAuthContext();
+  const ctx = await requireDashboardAuth();
   const profile = await getStoreProfile(ctx);
   const canEditStore = hasPermission(ctx.role, "store.update");
 

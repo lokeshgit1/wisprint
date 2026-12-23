@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PosterSheet } from "@/components/qr/PosterSheet";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { recordAuditEvent } from "@/server/services/auditService";
 import { getFeatureFlags } from "@/server/services/featureFlagsService";
 import { getQrSvg, getStoreQrUrl } from "@/server/services/qrService";
@@ -16,7 +16,7 @@ export default async function DashboardQrPosterPage({
     notFound();
   }
 
-  const ctx = await getAuthContext();
+  const ctx = await requireDashboardAuth();
   const params = await searchParams;
   const size = params.size === "a5" ? "a5" : "a4";
 

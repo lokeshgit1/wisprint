@@ -14,12 +14,12 @@ import {
   DashboardHeader,
 } from "@/components/dashboard/DashboardMotionPrimitives";
 import { StatusBadge } from "@/components/orders/StatusBadge";
-import { getAuthContext } from "@/server/auth/authContext";
+import { requireDashboardAuth } from "@/server/auth/dashboardAuth";
 import { getDashboardStats, listOrders } from "@/server/services/ordersService";
 import { getStoreProfile } from "@/server/services/storesService";
 
 export default async function DashboardOverviewPage() {
-  const ctx = await getAuthContext();
+  const ctx = await requireDashboardAuth();
   const [profile, stats, recent] = await Promise.all([
     getStoreProfile(ctx),
     getDashboardStats(ctx),

@@ -1,22 +1,32 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
-import { updateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { AppError } from "@/lib/domain/errors";
-import { LOGO_MAX_BYTES, detectMagicType, extFromLogoMime } from "@/lib/domain/files";
+import {
+  LOGO_MAX_BYTES,
+  detectMagicType,
+  normalizeAllowedLogoType,
+  type AllowedLogoExt,
+  type AllowedLogoMime,
+} from "@/lib/domain/files";
 import { slugifyStoreName } from "@/lib/domain/slug";
-import type {
-  AvailabilityInput,
-  CreateStoreInput,
-  UpdateStoreProfileInput,
+import {
+  LogoUploadFinalizeSchema,
+  LogoUploadIntentSchema,
+  type AvailabilityInput,
+  type CreateStoreInput,
+  type UpdateStoreProfileInput,
 } from "@/lib/validation/store";
 import { assertPermission, type AuthContext } from "@/server/auth/authContext";
 import { log } from "@/server/infra/logger";
 import {
+  createSignedLogoUploadUrl,
+  getLogoInfo,
   getPublicLogoUrl,
+  readLogoBytesRange,
   removeStoreLogoObject,
-  uploadStoreLogoObject,
 } from "@/server/infra/storage";
 import { storesRepo } from "@/server/repos/storesRepo";
 import { recordAuditEvent } from "@/server/services/auditService";
@@ -34,8 +44,15 @@ export type StoreProfileView = {
   timezone: string;
 };
 
-function invalidatePublicStoreCache(slug: string): void {
-  updateTag(`store:${slug}`);
+function invalidatePublicStoreCache(slug: string, viaRouteHandler = false): void {
+  const tag = `store:${slug}`;
+  if (viaRouteHandler) {
+    // updateTag() throws outside Server Actions in Next.js 16; revalidateTag(..., { expire: 0 })
+    // expires the cached public store page immediately from Route Handlers.
+    revalidateTag(tag, { expire: 0 });
+    return;
+  }
+  updateTag(tag);
 }
 
 export async function createStoreForCurrentUser(
@@ -145,20 +162,47 @@ export async function setStoreAvailability(
   return nextStatus;
 }
 
-export async function uploadStoreLogo(ctx: AuthContext, file: File): Promise<string> {
+export type LogoUploadIntentResult = {
+  fileId: string;
+  ext: AllowedLogoExt;
+  signedUrl: string;
+  token: string;
+  contentType: AllowedLogoMime;
+};
+
+function expectedMimeForLogoExt(ext: AllowedLogoExt): AllowedLogoMime {
+  switch (ext) {
+    case "png":
+      return "image/png";
+    case "jpg":
+      return "image/jpeg";
+    case "webp":
+      return "image/webp";
+  }
+}
+
+export async function createLogoUploadIntent(
+  ctx: AuthContext,
+  rawInput: unknown,
+): Promise<LogoUploadIntentResult> {
   assertPermission(ctx, "store.update");
 
-  if (file.size === 0) {
-    throw new AppError("FILE_EMPTY");
-  }
-  if (file.size > LOGO_MAX_BYTES) {
-    throw new AppError("FILE_TOO_LARGE");
+  const parsed = LogoUploadIntentSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const firstMsg = parsed.error.issues[0]?.message;
+    if (
+      firstMsg === "FILE_EMPTY" ||
+      firstMsg === "LOGO_TOO_LARGE" ||
+      firstMsg === "LOGO_TYPE_NOT_ALLOWED"
+    ) {
+      throw new AppError(firstMsg);
+    }
+    throw new AppError("VALIDATION_FAILED");
   }
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const detected = detectMagicType(bytes.subarray(0, 16));
-  if (detected !== "image/png" && detected !== "image/jpeg" && detected !== "image/webp") {
-    throw new AppError("FILE_TYPE_NOT_ALLOWED");
+  const normalized = normalizeAllowedLogoType(parsed.data.name, parsed.data.type);
+  if (!normalized) {
+    throw new AppError("LOGO_TYPE_NOT_ALLOWED");
   }
 
   const current = await storesRepo.findProfileById(ctx.storeId);
@@ -166,14 +210,60 @@ export async function uploadStoreLogo(ctx: AuthContext, file: File): Promise<str
     throw new AppError("NOT_FOUND");
   }
 
-  const ext = extFromLogoMime(detected);
-  const newPath = `${ctx.storeId}/${randomUUID()}.${ext}`;
-  await uploadStoreLogoObject(newPath, bytes, detected);
+  const fileId = randomUUID();
+  const storagePath = `${ctx.storeId}/${fileId}.${normalized.ext}`;
+  const target = await createSignedLogoUploadUrl(storagePath);
+
+  return {
+    fileId,
+    ext: normalized.ext,
+    signedUrl: target.signedUrl,
+    token: target.token,
+    contentType: normalized.mime,
+  };
+}
+
+export async function finalizeLogoUpload(ctx: AuthContext, rawInput: unknown): Promise<string> {
+  assertPermission(ctx, "store.update");
+
+  const parsed = LogoUploadFinalizeSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION_FAILED");
+  }
+
+  const current = await storesRepo.findProfileById(ctx.storeId);
+  if (!current) {
+    throw new AppError("NOT_FOUND");
+  }
+
+  const storagePath = `${ctx.storeId}/${parsed.data.fileId}.${parsed.data.ext}`;
+  const info = await getLogoInfo(storagePath);
+  if (!info.exists || info.size === null) {
+    throw new AppError("UPLOAD_INCOMPLETE");
+  }
+
+  if (info.size <= 0) {
+    await removeStoreLogoObject(storagePath).catch(() => undefined);
+    throw new AppError("FILE_EMPTY");
+  }
+
+  if (info.size > LOGO_MAX_BYTES) {
+    await removeStoreLogoObject(storagePath).catch(() => undefined);
+    throw new AppError("LOGO_TOO_LARGE");
+  }
+
+  const headBytes = await readLogoBytesRange(storagePath, 0, Math.min(info.size - 1, 15));
+  const detected = detectMagicType(headBytes);
+  const expectedMime = expectedMimeForLogoExt(parsed.data.ext);
+  if (detected !== expectedMime) {
+    await removeStoreLogoObject(storagePath).catch(() => undefined);
+    throw new AppError("FILE_CONTENT_MISMATCH");
+  }
 
   try {
-    await storesRepo.updateLogoPath(ctx.storeId, newPath);
+    await storesRepo.updateLogoPath(ctx.storeId, storagePath);
   } catch (err) {
-    await removeStoreLogoObject(newPath).catch(() => undefined);
+    await removeStoreLogoObject(storagePath).catch(() => undefined);
     throw err;
   }
 
@@ -188,9 +278,9 @@ export async function uploadStoreLogo(ctx: AuthContext, file: File): Promise<str
     storeId: ctx.storeId,
   });
 
-  invalidatePublicStoreCache(ctx.storeSlug);
+  invalidatePublicStoreCache(ctx.storeSlug, true);
 
-  const logoUrl = getPublicLogoUrl(newPath);
+  const logoUrl = getPublicLogoUrl(storagePath);
   if (!logoUrl) {
     throw new AppError("INTERNAL");
   }

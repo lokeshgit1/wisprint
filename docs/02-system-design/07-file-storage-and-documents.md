@@ -159,7 +159,7 @@ Storage must allow cross-origin GET from the dashboard origin (verify in P4-T08)
 
 ## 11. Store logos (P1)
 
-- Upload via `uploadStoreLogoAction`: ≤ 1 MB, PNG/JPEG/WebP (magic bytes checked).
+- Upload via 2-phase signed direct-to-storage flow (`POST /api/dashboard/store-profile/logo/intent` → `PUT` to Supabase `store-logos` → `POST /api/dashboard/store-profile/logo/finalize`): ≤ 1 MB, PNG/JPEG/WebP (client pre-validated + server size and magic bytes verified before updating `stores.logo_storage_path`).
 - Stored at a new UUID key on every change, which also busts caches. The previous object is removed.
 - Displayed with fixed dimensions (`<img width height>`, about 64 px) so layout does not shift. The public page treats the logo as decorative (`alt=""`); the store name is always shown in text.
 

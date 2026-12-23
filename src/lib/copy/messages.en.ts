@@ -31,6 +31,8 @@ export const messages = {
     INVITATION_INVALID: "This invitation link is invalid or has expired.",
     TOO_MANY_FILES: "You can send up to 10 files per order.",
     FILE_TOO_LARGE: "File is larger than 20 MB.",
+    LOGO_TOO_LARGE: "Logo is larger than 1 MB.",
+    LOGO_TYPE_NOT_ALLOWED: "Choose a PNG, JPG or WebP image.",
     ORDER_TOO_LARGE: "Total size exceeds 50 MB. Split into two orders.",
     FILE_TYPE_NOT_ALLOWED: "Choose a PDF, JPG or PNG file.",
     FILE_EMPTY: "This file is empty (0 B). Choose another file.",

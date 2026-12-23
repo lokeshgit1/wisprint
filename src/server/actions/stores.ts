@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACTIVE_STORE_COOKIE } from "@/lib/constants";
 import { getErrorMessage } from "@/lib/copy/messages.en";
+import type { ActionError, ActionResult } from "@/lib/domain/actionResult";
 import { AppError } from "@/lib/domain/errors";
 import {
   AvailabilitySchema,
@@ -16,17 +17,9 @@ import {
   removeStoreLogo,
   setStoreAvailability,
   updateStoreProfile,
-  uploadStoreLogo,
 } from "@/server/services/storesService";
 
-export type ActionError = {
-  code: string;
-  message: string;
-  fields?: Record<string, string>;
-};
-
-export type ActionResult<T = undefined> =
-  (T extends undefined ? { ok: true } : { ok: true } & T) | { ok: false; error: ActionError };
+export type { ActionError, ActionResult };
 
 function formatZodFields(
   issues: readonly { path: PropertyKey[]; message: string }[],
@@ -134,29 +127,6 @@ export async function setStoreAvailabilityAction(
     const ctx = await getAuthContext();
     const status = await setStoreAvailability(ctx, parsed.data);
     return { ok: true, status };
-  } catch (err) {
-    return toActionFailure(err);
-  }
-}
-
-export async function uploadStoreLogoAction(
-  formData: FormData,
-): Promise<ActionResult<{ logoUrl: string }>> {
-  const file = formData.get("logo");
-  if (!(file instanceof File)) {
-    return {
-      ok: false,
-      error: {
-        code: "VALIDATION_FAILED",
-        message: getErrorMessage("VALIDATION_FAILED"),
-      },
-    };
-  }
-
-  try {
-    const ctx = await getAuthContext();
-    const logoUrl = await uploadStoreLogo(ctx, file);
-    return { ok: true, logoUrl };
   } catch (err) {
     return toActionFailure(err);
   }

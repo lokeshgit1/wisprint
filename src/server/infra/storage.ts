@@ -21,22 +21,6 @@ export function assertValidDocumentPath(path: string): void {
   }
 }
 
-export async function uploadStoreLogoObject(
-  path: string,
-  bytes: Uint8Array,
-  contentType: "image/png" | "image/jpeg" | "image/webp",
-): Promise<void> {
-  assertValidLogoPath(path);
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase.storage.from(LOGO_BUCKET).upload(path, bytes, {
-    contentType,
-    upsert: false,
-  });
-  if (error) {
-    throw error;
-  }
-}
-
 export async function removeStoreLogoObject(path: string): Promise<void> {
   assertValidLogoPath(path);
   const supabase = getSupabaseAdmin();
@@ -54,13 +38,15 @@ export function getPublicLogoUrl(path: string | null): string | null {
   return data.publicUrl;
 }
 
-export async function createSignedDocumentUploadUrl(
+async function createSignedBucketUploadUrl(
+  bucket: string,
   path: string,
+  assertValidPath: (p: string) => void,
 ): Promise<{ signedUrl: string; token: string }> {
-  assertValidDocumentPath(path);
+  assertValidPath(path);
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.storage
-    .from(DOC_BUCKET)
+    .from(bucket)
     .createSignedUploadUrl(path, { upsert: false });
 
   if (error || !data) {
@@ -70,12 +56,14 @@ export async function createSignedDocumentUploadUrl(
   return { signedUrl: data.signedUrl, token: data.token };
 }
 
-export async function getDocumentInfo(
+async function getBucketObjectInfo(
+  bucket: string,
   path: string,
+  assertValidPath: (p: string) => void,
 ): Promise<{ exists: boolean; size: number | null }> {
-  assertValidDocumentPath(path);
+  assertValidPath(path);
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase.storage.from(DOC_BUCKET).info(path);
+  const { data, error } = await supabase.storage.from(bucket).info(path);
   if (error || !data) {
     return { exists: false, size: null };
   }
@@ -83,14 +71,16 @@ export async function getDocumentInfo(
   return { exists: true, size };
 }
 
-export async function readDocumentBytesRange(
+async function readBucketBytesRange(
+  bucket: string,
   path: string,
+  assertValidPath: (p: string) => void,
   start: number,
   endInclusive: number,
 ): Promise<Uint8Array> {
-  assertValidDocumentPath(path);
+  assertValidPath(path);
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase.storage.from(DOC_BUCKET).createSignedUrl(path, 60);
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 60);
   if (error || !data?.signedUrl) {
     throw error ?? new Error("Failed to create signed read URL");
   }
@@ -111,6 +101,42 @@ export async function readDocumentBytesRange(
     return buf.slice(start, endInclusive + 1);
   }
   return buf;
+}
+
+export function createSignedLogoUploadUrl(
+  path: string,
+): Promise<{ signedUrl: string; token: string }> {
+  return createSignedBucketUploadUrl(LOGO_BUCKET, path, assertValidLogoPath);
+}
+
+export function getLogoInfo(path: string): Promise<{ exists: boolean; size: number | null }> {
+  return getBucketObjectInfo(LOGO_BUCKET, path, assertValidLogoPath);
+}
+
+export function readLogoBytesRange(
+  path: string,
+  start: number,
+  endInclusive: number,
+): Promise<Uint8Array> {
+  return readBucketBytesRange(LOGO_BUCKET, path, assertValidLogoPath, start, endInclusive);
+}
+
+export function createSignedDocumentUploadUrl(
+  path: string,
+): Promise<{ signedUrl: string; token: string }> {
+  return createSignedBucketUploadUrl(DOC_BUCKET, path, assertValidDocumentPath);
+}
+
+export function getDocumentInfo(path: string): Promise<{ exists: boolean; size: number | null }> {
+  return getBucketObjectInfo(DOC_BUCKET, path, assertValidDocumentPath);
+}
+
+export function readDocumentBytesRange(
+  path: string,
+  start: number,
+  endInclusive: number,
+): Promise<Uint8Array> {
+  return readBucketBytesRange(DOC_BUCKET, path, assertValidDocumentPath, start, endInclusive);
 }
 
 export async function removeDocumentObjects(paths: readonly string[]): Promise<void> {

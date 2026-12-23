@@ -397,6 +397,12 @@ Rules:
 - `Cache-Control: private, max-age=86400`. The slug is immutable, so the image never changes for a store.
 - With `download=1`, writes the audit event `qr.downloaded` (best effort: a failed audit write does not block the download). The poster page writes `qr.poster_viewed` when it renders. Both feed the pilot metric "stores that generated a QR" ([observability §6](../01-architecture/09-observability.md#6-pilot-metrics-prd-32-and-how-each-is-measured)).
 
+### 4.10a Store Logo Signed Upload (`POST /api/dashboard/store-profile/logo/*`)
+
+- `POST /api/dashboard/store-profile/logo/intent`: Body `{ name, size, type }` (`LogoUploadIntentSchema`, `size <= 1 MB`, `PNG/JPEG/WebP`). Requires `store.update`. Returns **201** `{ fileId, ext, signedUrl, token, contentType }` scoped to `store-logos/{storeId}/{fileId}.{ext}`.
+- Browser uploads directly via `PUT` to `signedUrl` (immune to Clerk's 60 s session JWT expiry on slow connections).
+- `POST /api/dashboard/store-profile/logo/finalize`: Body `{ fileId, ext }` (`LogoUploadFinalizeSchema`). Requires `store.update`. Verifies object size (`<= 1 MB`) and magic bytes (`PNG/JPEG/WebP`), deletes offending objects on failure, sets `stores.logo_storage_path`, removes any previous logo object, logs `store.logo_updated`, and invalidates `store:{slug}` via `revalidateTag(tag, { expire: 0 })`. Returns **200** `{ logoUrl }`.
+
 ### 4.11 Team (P1)
 
 | Endpoint | Request | Response / rules |
@@ -434,11 +440,10 @@ Server actions are POST endpoints under the hood. They perform the same `getAuth
 | `createStoreAction` | `CreateStoreSchema` `{ name, phone, address }` | Signed in; must not already own a store | `create_store_with_owner(...)`; sets the `xr_active_store` cookie; redirects to `/dashboard/qr?welcome=1` | P2-T02 |
 | `updateStoreProfileAction` | `UpdateStoreProfileSchema` `{ name, phone, address, publicPhoneVisible }` | `store.update` | Updates `stores`; audit `store.profile_updated` (changed field names only); invalidates the public cache tag | P2-T03 |
 | `setStoreAvailabilityAction` (P1) | `{ status: "active" \| "paused" }` | `store.update` | `set_store_availability(...)`; invalidates the cache tag | P2-T09 |
-| `uploadStoreLogoAction` (P1) | `FormData` with `logo` (≤ 1 MB; PNG/JPEG/WebP; magic bytes checked) | `store.update` | Uploads `store-logos/{storeId}/{uuid}.{ext}`, removes the previous logo, updates `logo_storage_path` | P2-T10 |
 | `removeStoreLogoAction` (P1) | — | `store.update` | Removes the object; `logo_storage_path = null` | P2-T10 |
 | `acceptInvitationAction` (P1) | `{ token }` | Signed in with a verified email | `accept_store_invitation(sha256(token), …)`; sets `xr_active_store`; redirects to `/dashboard` | P6-T03 |
 
-`next.config` sets `serverActions.bodySizeLimit = '2mb'` for the logo. Next.js checks the `Origin` header of server actions against the host (CSRF protection); keep `serverActions.allowedOrigins` empty.
+`next.config` sets `serverActions.bodySizeLimit = '2mb'`. Next.js checks the `Origin` header of server actions against the host (CSRF protection); keep `serverActions.allowedOrigins` empty. Store logo uploads use the direct-to-storage signed upload endpoints (`POST /api/dashboard/store-profile/logo/intent` and `/finalize`) so binary transfers on slow connections are not bounded by short-lived session JWTs.
 
 ## 7. System endpoints
 

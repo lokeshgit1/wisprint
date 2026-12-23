@@ -1,14 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight } from "lucide-react";
+import { buildSignInRedirectUrl, runServerAction } from "@/client/serverAction";
 import { getFieldMessage, messages } from "@/lib/copy/messages.en";
 import { CreateStoreSchema, type CreateStoreInput } from "@/lib/validation/store";
 import { createStoreAction } from "@/server/actions/stores";
 
 export function OnboardingForm() {
+  const router = useRouter();
+  const { getToken } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -26,7 +31,10 @@ export function OnboardingForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
-    const result = await createStoreAction(values);
+    const result = await runServerAction(() => createStoreAction(values), {
+      refreshSession: () => getToken({ skipCache: true }),
+      onUnauthenticated: () => router.replace(buildSignInRedirectUrl()),
+    });
     if (result && !result.ok) {
       if (result.error.fields) {
         for (const [field, msgKey] of Object.entries(result.error.fields)) {
